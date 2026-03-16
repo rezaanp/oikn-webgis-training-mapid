@@ -1,35 +1,87 @@
 services:
+
   postgis:
     image: postgis/postgis:15-3.4
     container_name: postgis
-    environment:
-      - POSTGRES_DB=spatial_assets
-      - POSTGRES_USER=geoadmin
-      - POSTGRES_PASSWORD=SecurePass123!
+    env_file: .env
     volumes:
       - ./data/postgis:/var/lib/postgresql/data
-      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+      - ./init-scripts:/docker-entrypoint-initdb.d
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT}:5432"
     networks:
-      - geospatial-net
-    restart: unless-stopped
+      - geo-net
 
   geoserver:
     image: docker.osgeo.org/geoserver:2.24.2
     container_name: geoserver
     depends_on:
       - postgis
-    environment:
-      TZ: Asia/Jakarta
     volumes:
       - ./data/geoserver_data:/opt/geoserver_data
     ports:
-      - "8080:8080"
+      - "${GEOSERVER_PORT}:8080"
     networks:
-      - geospatial-net
-    restart: unless-stopped
+      - geo-net
+
+  elasticsearch:
+    image: elasticsearch:7.17.15
+    container_name: elasticsearch
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+    networks:
+      - geo-net
+
+
+  geonetwork:
+    image: geonetwork:4.2.5
+    container_name: geonetwork
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - ES_HOST=elasticsearch
+      - ES_PORT=9200
+      - ES_PROTOCOL=http
+    ports:
+      - "8081:8080"
+    networks:
+      - geo-net
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "${FRONTEND_PORT}:5173"
+    networks:
+      - geo-net
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    ports:
+      - "${NGINX_PORT}:80"
+    depends_on:
+      - frontend
+      - geoserver
+      - geonetwork
+    networks:
+      - geo-net
 
 networks:
-  geospatial-net:
+  geo-net:
     driver: bridge

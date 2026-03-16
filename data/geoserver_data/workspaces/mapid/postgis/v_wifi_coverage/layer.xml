@@ -1,0 +1,16 @@
+<layer>
+  <name>v_wifi_coverage</name>
+  <id>LayerInfoImpl-aed42f3:19cf188b9ad:-7ff4</id>
+  <type>VECTOR</type>
+  <defaultStyle>
+    <id>StyleInfoImpl--570ae188:124761b8d78:-7fe0</id>
+  </defaultStyle>
+  <resource class="featureType">
+    <id>FeatureTypeInfoImpl-aed42f3:19cf188b9ad:-7ff5</id>
+  </resource>
+  <attribution>
+    <logoWidth>0</logoWidth>
+    <logoHeight>0</logoHeight>
+  </attribution>
+  <dateCreated>2026-03-15 13:01:36.186 UTC</dateCreated>
+</layer>
